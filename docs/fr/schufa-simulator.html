@@ -53,7 +53,7 @@
       "name": "Est-ce mon score SCHUFA officiel ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Non. Le simulateur donne une fourchette estimée basée sur six facteurs clés sur votre situation de nouvel arrivant. Votre score officiel est calculé uniquement par SCHUFA Holding AG à partir de votre dossier de crédit complet. Par la loi, vous pouvez demander une copie gratuite de vos données (Datenkopie) une fois par an sur meineSCHUFA.de pour voir votre vrai score."
+        "text": "Non. Le simulateur donne une fourchette estimée basée sur six facteurs clés sur votre situation de nouvel arrivant. Votre score officiel est calculé uniquement par SCHUFA Holding AG à partir de votre dossier de crédit complet. Par la loi, vous pouvez demander une copie gratuite de vos données (Datenkopie) une fois par an sur meineSCHUFA.de pour voir votre vrai score. Vous pouvez aussi consulter votre vrai score gratuitement et à tout moment dans le SCHUFA-Account gratuit — les données qui y sont affichées sont mises à jour chaque trimestre."
       }
     },
     {
@@ -354,7 +354,7 @@ Les liens bancaires dans cet outil mènent directement aux sites des prestataire
     Le simulateur SCHUFA vous pose 6 questions rapides sur votre vie en Allemagne &mdash;
     depuis combien de temps vous y vivez, votre emploi, votre statut Anmeldung, vos comptes
     bancaires, votre historique de paiement et votre historique de crédit. Selon vos réponses, il
-    estime une fourchette de score SCHUFA (affichée sur l'échelle 0&ndash;999 de cet outil) et
+    estime une fourchette de score SCHUFA (affichée sur l'échelle 100&ndash;999 de cet outil) et
     recommande les comptes bancaires allemands qui correspondent le mieux à votre profil actuel.
   </p>
   <p>
@@ -377,7 +377,7 @@ Les liens bancaires dans cet outil mènent directement aux sites des prestataire
 
   <div class="faq-item">
     <h3>Est-ce mon score SCHUFA officiel ?</h3>
-    <p>Non. Le simulateur donne une fourchette estimée basée sur six facteurs clés sur votre situation de nouvel arrivant. Votre score officiel est calculé uniquement par SCHUFA Holding AG à partir de votre dossier de crédit complet. Par la loi, vous pouvez demander une copie gratuite de vos données (Datenkopie) une fois par an sur meineSCHUFA.de pour voir votre vrai score.</p>
+    <p>Non. Le simulateur donne une fourchette estimée basée sur six facteurs clés sur votre situation de nouvel arrivant. Votre score officiel est calculé uniquement par SCHUFA Holding AG à partir de votre dossier de crédit complet. Par la loi, vous pouvez demander une copie gratuite de vos données (Datenkopie) une fois par an sur meineSCHUFA.de pour voir votre vrai score. Vous pouvez aussi consulter votre vrai score gratuitement et à tout moment dans le SCHUFA-Account gratuit — les données qui y sont affichées sont mises à jour chaque trimestre.</p>
   </div>
 
   <div class="faq-item">
@@ -795,16 +795,47 @@ function computeScore() {
     }
   });
 
-  var normalised = Math.max(0, Math.min(999, Math.round((raw - RAW_MIN) / (RAW_MAX - RAW_MIN) * 999)));
-  return { raw: raw, normalised: normalised, factors: factors };
+  var normalised = Math.max(100, Math.min(999, Math.round((raw - RAW_MIN) / (RAW_MAX - RAW_MIN) * 999)));
+  var keinScore = !!(factors.payments && factors.payments.key === 'bad');
+
+  // Newcomer cap: the four age-based criteria (oldest bank contract 69,
+  // oldest credit card 81, current address 94, newest Rahmenkredit 36) carry
+  // 280 of the 999 points, and a new arrival cannot hold points in any of
+  // them yet — so a just-arrived profile is capped at 999 - 280 = 719.
+  if (factors.duration && factors.duration.key === 'new') {
+    normalised = Math.min(normalised, 719);
+  }
+
+  // No-data state: SCHUFA deliberately calculates no score when it holds
+  // little or no information on a person (unknown to SCHUFA, or known for
+  // under 6 months with no bank contract). Trigger: just arrived (under 3
+  // months, safely inside the 6-month rule), no German account (no bank
+  // contract), no payment history and no credit history yet.
+  var noData = false;
+  if (!keinScore
+    && factors.duration && factors.duration.key === 'new'
+    && factors.accounts && factors.accounts.key === 'none'
+    && factors.payments && factors.payments.key === 'na'
+    && factors.credit && factors.credit.key === 'none') {
+    noData = true;
+  }
+
+  return { raw: raw, normalised: normalised, factors: factors, keinScore: keinScore, noData: noData };
 }
 
 function getScoreProfile(n) {
   if (n >= 776) return { level: 'Excellent',  color: '#00c4a7', desc: 'Votre profil SCHUFA est dans la classe la plus élevée — Excellent, la classe détenue par environ 62 % des personnes en Allemagne. Les banques allemandes vont se disputer votre clientèle. Vous pouvez obtenir crédits, prêts immobiliers et comptes premium sans difficulté.', pills: ['Détenue par ~62 % des personnes', 'Tous les comptes accessibles', 'Éligible au prêt immobilier'] };
   if (n >= 709) return { level: 'Bon',        color: '#3ecf8e', desc: 'Profil SCHUFA solide — la classe Bon. Vous pouvez prétendre à pratiquement tous les comptes bancaires allemands, à la plupart des cartes de crédit et à de nombreux prêts personnels. Gardez vos habitudes actuelles pour atteindre Excellent.', pills: ['La plupart des prêts accessibles', 'Cartes de crédit disponibles', 'Continuez à construire'] };
   if (n >= 642) return { level: 'Acceptable', color: '#c9a84c', desc: 'Vous êtes dans la classe Acceptable — une base solide avec une marge de progression. Vous pouvez ouvrir la plupart des comptes et certains produits de crédit. Un historique bancaire plus long et zéro paiement manqué vous feront passer dans la classe Bon.', pills: ['Comptes standard ouverts', 'Certains crédits accessibles', 'Phase de progression'] };
-  if (n >= 100) return { level: 'Suffisant',  color: '#e8724a', desc: 'Votre SCHUFA se situe dans la classe Suffisant — la classe la plus large, et celle où la plupart des nouveaux arrivants commencent. Les banques voient un risque élevé, donc les produits de crédit sont limités pour l\'instant, et plusieurs banques fonctionnent sans aucune vérification SCHUFA. Ouvrez-en un aujourd\'hui : des paiements réguliers et à temps sont ce qui vous fera progresser.', pills: ['Classe à risque élevé', 'D\'abord les banques sans SCHUFA', 'Construisez votre historique'] };
-  return                { level: 'Aucune donnée SCHUFA', color: '#f26d6d', desc: 'Vous n\'avez pas encore d\'historique SCHUFA — ce qui est tout à fait normal. La SCHUFA n\'existe pas dans la plupart des pays hors d\'Allemagne. Plusieurs banques accueillent spécifiquement les nouveaux arrivants sans aucune vérification de crédit.', pills: ['Aucun dossier — pour l\'instant', 'Excellent point de départ', 'Plusieurs banques pour vous'] };
+  return { level: 'Suffisant',  color: '#e8724a', desc: 'Votre SCHUFA se situe dans la classe Suffisant — la classe la plus large, et celle où la plupart des nouveaux arrivants commencent. Les banques voient un risque élevé, donc les produits de crédit sont limités pour l\'instant, et plusieurs banques fonctionnent sans aucune vérification SCHUFA. Ouvrez-en un aujourd\'hui : des paiements réguliers et à temps sont ce qui vous fera progresser.', pills: ['Classe à risque élevé', 'D\'abord les banques sans SCHUFA', 'Construisez votre historique'] };
+}
+
+function getKeinScoreProfile() {
+  return { level: 'Aucun score', color: '#f26d6d', desc: 'Tant que des défauts de paiement sont encore ouverts, la SCHUFA ne calcule aucun score — il n\'y a donc aucun nombre à estimer. Réglez d\'abord les montants en souffrance : une fois les défauts marqués comme réglés, la SCHUFA pourra de nouveau calculer un score.', pills: ['Défauts de paiement ouverts', 'Aucun score calculé', 'Réglez-les d\'abord'] };
+}
+
+function getNoDataProfile() {
+  return { level: 'Aucun score — données insuffisantes', color: '#c9a84c', desc: 'La SCHUFA ne dispose probablement encore que de peu ou d\'aucune donnée sur vous, et lorsqu\'il y a trop peu d\'informations, elle s\'abstient délibérément de calculer un score. C\'est normal pour les nouveaux arrivants, et ce n\'est pas un mauvais score. Un compte courant allemand est en général la première trace qui ouvre votre dossier. Vous pouvez vérifier gratuitement et à tout moment dans le SCHUFA-Account si un score existe pour vous.', pills: ['Données insuffisantes', 'Aucun score calculé pour le moment', 'Un compte courant ouvre votre dossier'] };
 }
 
 function getBankRecs(n, factors) {
@@ -894,9 +925,18 @@ function showResult(result) {
   document.getElementById('calcScreen').style.display = 'none';
   document.getElementById('resultScreen').style.display = 'block';
 
-  var profile = getScoreProfile(result.normalised);
+  var profile = result.keinScore ? getKeinScoreProfile() : (result.noData ? getNoDataProfile() : getScoreProfile(result.normalised));
 
-  setTimeout(function() { animateGauge(result.normalised, profile); }, 300);
+  if (result.keinScore || result.noData) {
+    var gf = document.getElementById('gaugeFill');
+    if (gf) gf.style.strokeDashoffset = 251.3;
+    var gn = document.getElementById('gaugeNum');
+    if (gn) gn.textContent = '—';
+    var nd = document.getElementById('gaugeNeedle');
+    if (nd) nd.style.fill = profile.color;
+  } else {
+    setTimeout(function() { animateGauge(result.normalised, profile); }, 300);
+  }
 
   document.getElementById('scoreLevelLabel').textContent = profile.level;
   document.getElementById('scoreLevelLabel').style.color = profile.color;
@@ -909,8 +949,8 @@ function showResult(result) {
 
   renderFactorBars(result.factors, profile);
 
-  var banks = getBankRecs(result.normalised, result.factors);
-  renderBanks(banks, profile, result.normalised);
+  var banks = getBankRecs((result.keinScore || result.noData) ? 100 : result.normalised, result.factors);
+  renderBanks(banks, profile, (result.keinScore || result.noData) ? 100 : result.normalised);
   renderNextSteps(profile, result.factors);
 
   var topBank = banks[0];

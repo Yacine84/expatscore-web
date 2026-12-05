@@ -53,7 +53,7 @@
       "name": "Is this my official SCHUFA score?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. The simulator gives an estimated range based on six key factors about your situation as a newcomer. Your official score is calculated solely by SCHUFA Holding AG from your full credit file. By law, you can request a free copy of your data (Datenkopie) once per year at meineSCHUFA.de to see your real score."
+        "text": "No. The simulator gives an estimated range based on six key factors about your situation as a newcomer. Your official score is calculated solely by SCHUFA Holding AG from your full credit file. By law, you can request a free copy of your data (Datenkopie) once per year at meineSCHUFA.de to see your real score. You can also view your real score free of charge at any time in the free SCHUFA-Account — the data shown there are updated quarterly."
       }
     },
     {
@@ -354,7 +354,7 @@ Bank links in this tool go directly to the providers' websites. We earn no commi
     The SCHUFA Simulator asks you 6 quick questions about your life in Germany &mdash;
     how long you have lived here, your employment, your Anmeldung status, your bank
     accounts, your payment history, and your credit history. Based on your answers, it
-    estimates a SCHUFA score range (shown on this tool&rsquo;s 0&ndash;999 scale) and
+    estimates a SCHUFA score range (shown on this tool&rsquo;s 100&ndash;999 scale) and
     recommends the German bank accounts that best fit your current profile.
   </p>
   <p>
@@ -377,7 +377,7 @@ Bank links in this tool go directly to the providers' websites. We earn no commi
 
   <div class="faq-item">
     <h3>Is this my official SCHUFA score?</h3>
-    <p>No. The simulator gives an estimated range based on six key factors about your situation as a newcomer. Your official score is calculated solely by SCHUFA Holding AG from your full credit file. By law, you can request a free copy of your data (Datenkopie) once per year at meineSCHUFA.de to see your real score.</p>
+    <p>No. The simulator gives an estimated range based on six key factors about your situation as a newcomer. Your official score is calculated solely by SCHUFA Holding AG from your full credit file. By law, you can request a free copy of your data (Datenkopie) once per year at meineSCHUFA.de to see your real score. You can also view your real score free of charge at any time in the free SCHUFA-Account — the data shown there are updated quarterly.</p>
   </div>
 
   <div class="faq-item">
@@ -800,16 +800,47 @@ function computeScore() {
     }
   });
 
-  var normalised = Math.max(0, Math.min(999, Math.round((raw - RAW_MIN) / (RAW_MAX - RAW_MIN) * 999)));
-  return { raw: raw, normalised: normalised, factors: factors };
+  var normalised = Math.max(100, Math.min(999, Math.round((raw - RAW_MIN) / (RAW_MAX - RAW_MIN) * 999)));
+  var keinScore = !!(factors.payments && factors.payments.key === 'bad');
+
+  // Newcomer cap: the four age-based criteria (oldest bank contract 69,
+  // oldest credit card 81, current address 94, newest Rahmenkredit 36) carry
+  // 280 of the 999 points, and a new arrival cannot hold points in any of
+  // them yet — so a just-arrived profile is capped at 999 - 280 = 719.
+  if (factors.duration && factors.duration.key === 'new') {
+    normalised = Math.min(normalised, 719);
+  }
+
+  // No-data state: SCHUFA deliberately calculates no score when it holds
+  // little or no information on a person (unknown to SCHUFA, or known for
+  // under 6 months with no bank contract). Trigger: just arrived (under 3
+  // months, safely inside the 6-month rule), no German account (no bank
+  // contract), no payment history and no credit history yet.
+  var noData = false;
+  if (!keinScore
+    && factors.duration && factors.duration.key === 'new'
+    && factors.accounts && factors.accounts.key === 'none'
+    && factors.payments && factors.payments.key === 'na'
+    && factors.credit && factors.credit.key === 'none') {
+    noData = true;
+  }
+
+  return { raw: raw, normalised: normalised, factors: factors, keinScore: keinScore, noData: noData };
 }
 
 function getScoreProfile(n) {
   if (n >= 776) return { level: 'Excellent',  color: '#00c4a7', desc: 'Your SCHUFA profile is in the highest class — Excellent, the class held by around 62% of people in Germany. German banks will actively compete for your business. You qualify for credit, mortgages, and premium accounts without issue.', pills: ['Held by ~62% of people', 'All accounts available', 'Mortgage-eligible'] };
   if (n >= 709) return { level: 'Good',       color: '#3ecf8e', desc: 'Strong SCHUFA profile — the Good class. You qualify for virtually all German bank accounts, most credit cards, and many personal loans. Keep your current behaviour to reach Excellent.', pills: ['Most loans accessible', 'Credit cards available', 'Keep building'] };
   if (n >= 642) return { level: 'Acceptable', color: '#c9a84c', desc: 'You are in the Acceptable class — a solid foundation with room to grow. You can open most accounts and some credit products. A longer banking history and zero missed payments will push you into the Good class.', pills: ['Standard accounts open', 'Some credit accessible', 'Growth phase'] };
-  if (n >= 100) return { level: 'Satisfactory', color: '#e8724a', desc: 'Your SCHUFA sits in the Satisfactory class — the widest class, and where most newcomers start. Banks see elevated risk, so credit products are limited for now, and several banks operate without SCHUFA checks at all. Open one today: consistent on-time payments are what move you up.', pills: ['Elevated risk class', 'No-SCHUFA banks first', 'Build history now'] };
-  return                { level: 'No SCHUFA Data', color: '#f26d6d', desc: 'You have no SCHUFA history yet — which is completely normal. SCHUFA doesn\'t exist in most countries outside Germany. Several banks specifically welcome newcomers without any credit check at all.', pills: ['No record — yet', 'Perfect starting point', 'Multiple banks for you'] };
+  return { level: 'Satisfactory', color: '#e8724a', desc: 'Your SCHUFA sits in the Satisfactory class — the widest class, and where most newcomers start. Banks see elevated risk, so credit products are limited for now, and several banks operate without SCHUFA checks at all. Open one today: consistent on-time payments are what move you up.', pills: ['Elevated risk class', 'No-SCHUFA banks first', 'Build history now'] };
+}
+
+function getKeinScoreProfile() {
+  return { level: 'No Score', color: '#f26d6d', desc: 'While payment defaults are still open, SCHUFA calculates no score at all — so there is no number to estimate. Settle the outstanding amounts first: once the defaults are marked as settled, SCHUFA can calculate a score again.', pills: ['Open defaults on file', 'No score calculated', 'Settle them first'] };
+}
+
+function getNoDataProfile() {
+  return { level: 'No Score — Not Enough Data', color: '#c9a84c', desc: 'SCHUFA probably has little or no data on you yet, and where there is too little information it deliberately calculates no score. That is normal for newcomers and it is not a bad score. A German current account is usually the first record that starts your file. You can check whether a score exists for you, free at any time, in the SCHUFA-Account.', pills: ['Too little data', 'No score calculated yet', 'A current account starts your file'] };
 }
 
 function getBankRecs(n, factors) {
@@ -899,9 +930,18 @@ function showResult(result) {
   document.getElementById('calcScreen').style.display = 'none';
   document.getElementById('resultScreen').style.display = 'block';
 
-  var profile = getScoreProfile(result.normalised);
+  var profile = result.keinScore ? getKeinScoreProfile() : (result.noData ? getNoDataProfile() : getScoreProfile(result.normalised));
 
-  setTimeout(function() { animateGauge(result.normalised, profile); }, 300);
+  if (result.keinScore || result.noData) {
+    var gf = document.getElementById('gaugeFill');
+    if (gf) gf.style.strokeDashoffset = 251.3;
+    var gn = document.getElementById('gaugeNum');
+    if (gn) gn.textContent = '—';
+    var nd = document.getElementById('gaugeNeedle');
+    if (nd) nd.style.fill = profile.color;
+  } else {
+    setTimeout(function() { animateGauge(result.normalised, profile); }, 300);
+  }
 
   document.getElementById('scoreLevelLabel').textContent = profile.level;
   document.getElementById('scoreLevelLabel').style.color = profile.color;
@@ -914,8 +954,8 @@ function showResult(result) {
 
   renderFactorBars(result.factors, profile);
 
-  var banks = getBankRecs(result.normalised, result.factors);
-  renderBanks(banks, profile, result.normalised);
+  var banks = getBankRecs((result.keinScore || result.noData) ? 100 : result.normalised, result.factors);
+  renderBanks(banks, profile, (result.keinScore || result.noData) ? 100 : result.normalised);
   renderNextSteps(profile, result.factors);
 
   var topBank = banks[0];
