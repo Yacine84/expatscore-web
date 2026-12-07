@@ -2037,6 +2037,23 @@ input:disabled + .toggle-slider { opacity: 0.5; cursor: default; }
 .article-body strong { color: var(--gold-light); font-weight: 600; }
 .article-body a { color: var(--emerald); text-decoration: underline; text-decoration-color: var(--emerald-border); text-underline-offset: 3px; transition: color 0.2s, text-decoration-color 0.2s; }
 .article-body a:hover { color: var(--gold); text-decoration-color: var(--gold-border); }
+/* Buttons inside article text keep their own colours. The generic
+   .article-body a rule above (emerald text + underline, specificity 0,1,1)
+   otherwise overrides the dark text of every filled button (0,1,0),
+   leaving light-green text on a green gradient at ~1:1 contrast
+   (46 filled buttons in article-body across 24 files, 2026-12-07).
+   Dark #080c14 on the emerald gradient measures 9.2:1 / 4.6:1 (WCAG AA). */
+.article-body a.cta-btn { text-decoration: none; }
+.article-body a.cta-teal,
+.article-body a.cta-primary,
+.article-body a.hero-cta-primary,
+.article-body a.sticky-cta-btn { color: #080c14; }
+.article-body a.cta-teal:hover,
+.article-body a.cta-primary:hover,
+.article-body a.hero-cta-primary:hover,
+.article-body a.sticky-cta-btn:hover { color: #080c14; text-decoration: none; }
+.article-body a.cta-gold { color: var(--gold); }
+.article-body a.cta-gold:hover { color: var(--gold); }
 .article-body ul, .article-body ol { color: var(--text-secondary); padding-left: 1.5rem; margin-bottom: 1.4rem; font-size: 1.2rem; }
 .article-body li { line-height: 1.85; margin-bottom: 0.5rem; }
 .article-body li::marker { color: var(--gold); }
