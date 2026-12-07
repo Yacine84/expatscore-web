@@ -10,3 +10,6 @@ docs_backup_*/
 vercel-redirects.snippet.json
 slug_fix_report.txt
 venv/
+
+# Session cookies - never commit
+cookies.json
