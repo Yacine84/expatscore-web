@@ -1,4 +1,5 @@
 User-agent: *
+Disallow: /go/
 Allow: /
 
 Sitemap: https://expatscore.de/sitemap.xml

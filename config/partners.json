@@ -1,0 +1,79 @@
+{
+  "expatrio": {
+    "name": "Expatrio",
+    "approved": false,
+    "dest_template": "https://www.expatrio.com/",
+    "affiliate_param": "",
+    "affiliate_id": "",
+    "id_assertion": "",
+    "dest_host_allowlist": [
+      "www.expatrio.com",
+      "expatrio.com"
+    ],
+    "sources": [
+      "blocked-account-germany",
+      "expatrio-vs-fintiba",
+      "de-sperrkonto",
+      "fr-compte-bloque-allemagne",
+      "ar-compte-bloque-allemagne"
+    ],
+    "subid_param": ""
+  },
+  "fintiba": {
+    "name": "Fintiba",
+    "approved": false,
+    "dest_template": "https://www.fintiba.com/",
+    "affiliate_param": "",
+    "affiliate_id": "",
+    "id_assertion": "",
+    "dest_host_allowlist": [
+      "www.fintiba.com",
+      "fintiba.com"
+    ],
+    "sources": [
+      "blocked-account-germany",
+      "expatrio-vs-fintiba",
+      "de-sperrkonto",
+      "fr-compte-bloque-allemagne",
+      "ar-compte-bloque-allemagne"
+    ],
+    "subid_param": ""
+  },
+  "n26": {
+    "name": "N26",
+    "approved": false,
+    "dest_template": "https://n26.com/",
+    "affiliate_param": "",
+    "affiliate_id": "",
+    "id_assertion": "",
+    "dest_host_allowlist": [
+      "n26.com",
+      "www.n26.com"
+    ],
+    "sources": [
+      "n26-bank-erfahrungen-1",
+      "n26-bank-erfahrungen-2",
+      "n26-bank-erfahrungen-3",
+      "n26-bank-erfahrungen-4",
+      "n26-bank-erfahrungen-5",
+      "n26-bank-erfahrungen-6"
+    ],
+    "subid_param": ""
+  },
+  "taxfix": {
+    "name": "Taxfix",
+    "approved": false,
+    "dest_template": "https://www.taxfix.de/",
+    "affiliate_param": "",
+    "affiliate_id": "",
+    "id_assertion": "",
+    "dest_host_allowlist": [
+      "www.taxfix.de",
+      "taxfix.de"
+    ],
+    "sources": [
+      "tax-class-tool"
+    ],
+    "subid_param": ""
+  }
+}

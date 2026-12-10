@@ -306,5 +306,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/go/:partner/:source",
+      "destination": "/api/go?partner=:partner&source=:source"
+    },
+    {
+      "source": "/go/:partner",
+      "destination": "/api/go?partner=:partner"
+    }
   ]
 }
