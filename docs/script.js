@@ -1126,6 +1126,22 @@ function initSmoothScroll() {
 /* ============================================================
    INIT — called when DOM is ready
    ============================================================ */
+
+// Count /go/ partner-link clicks in GA4 (consent mode still applies).
+// Added 2026-12-16: KV counting inert, this is the measurement fallback.
+function initGoClickTracking() {
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="/go/"]') : null;
+    if (!a || typeof gtag !== 'function') return;
+    var parts = a.getAttribute('href').split('/').filter(Boolean);
+    gtag('event', 'go_click', {
+      partner: parts[1] || 'unknown',
+      source_page: parts[2] || 'unknown',
+      page_path: window.location.pathname
+    });
+  });
+}
+
 function init() {
   buildStepTracker();
   renderQuestion(0);
@@ -1136,6 +1152,7 @@ function init() {
   initHeaderScroll();
   initSmoothScroll();
   initBlockedAccountCalculator();
+  initGoClickTracking();
 }
 
 // Expose functions needed by inline HTML handlers
